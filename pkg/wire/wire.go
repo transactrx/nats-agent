@@ -8,7 +8,7 @@ package wire
 import "encoding/json"
 
 // ProtocolVersion is the version of the agent protocol this library speaks.
-const ProtocolVersion = "1.8"
+const ProtocolVersion = "1.9"
 
 // Subject layout. Agents own <AgentPrefix>.<name>.>, tools own
 // <ToolPrefix>.<name>.>.
@@ -137,6 +137,9 @@ type Capabilities struct {
 	// accepts answers on the ack's caps.inputSubject. Used only when the
 	// request also sets userInput.supported.
 	UserInput bool `json:"userInput,omitempty"`
+	// SessionCategories (v1.9): sessions carry a category (SessionMeta,
+	// SessionGetResponse) settable via the set-category call.
+	SessionCategories bool `json:"sessionCategories,omitempty"`
 }
 
 // AgentAccess maps an agent onto the identity model: an agent IS an
@@ -467,6 +470,7 @@ type SessionMeta struct {
 	SessionID     string `json:"sessionId"`
 	Title         string `json:"title,omitempty"`
 	Favorite      bool   `json:"favorite,omitempty"`
+	Category      string `json:"category,omitempty"`
 	CreatedAt     string `json:"createdAt,omitempty"`     // RFC 3339
 	LastMessageAt string `json:"lastMessageAt,omitempty"` // RFC 3339
 }
@@ -498,6 +502,7 @@ type SessionGetResponse struct {
 	SessionID string          `json:"sessionId"`
 	Title     string          `json:"title,omitempty"`
 	Favorite  bool            `json:"favorite,omitempty"`
+	Category  string          `json:"category,omitempty"`
 	Messages  []StoredMessage `json:"messages"`
 }
 
@@ -531,6 +536,17 @@ type SessionSetFavoriteRequest struct {
 type SessionSetFavoriteResponse struct {
 	SessionID string `json:"sessionId"`
 	Favorite  bool   `json:"favorite"`
+}
+
+type SessionSetCategoryRequest struct {
+	UserID    string `json:"userId"`
+	SessionID string `json:"sessionId"`
+	Category  string `json:"category"`
+}
+
+type SessionSetCategoryResponse struct {
+	SessionID string `json:"sessionId"`
+	Category  string `json:"category"`
 }
 
 // ─── Network tools ────────────────────────────────────────────────────────

@@ -24,7 +24,7 @@ func TestAgentCardAccessRoundTrip(t *testing.T) {
 	if string(data) != "" && containsKey(data, "access") {
 		t.Fatalf("empty access must be omitted: %s", data)
 	}
-	if ProtocolVersion != "1.8" || CodeForbidden != 4031 || HeaderIDT != "X-TRX-IDT" {
+	if ProtocolVersion != "1.9" || CodeForbidden != 4031 || HeaderIDT != "X-TRX-IDT" {
 		t.Fatalf("protocol constants: %s %d %s", ProtocolVersion, CodeForbidden, HeaderIDT)
 	}
 }
@@ -260,8 +260,8 @@ func TestAskInputRoundTrip(t *testing.T) {
 	}
 }
 
-func TestProtocolVersion18(t *testing.T) {
-	if ProtocolVersion != "1.8" {
+func TestProtocolVersion19(t *testing.T) {
+	if ProtocolVersion != "1.9" {
 		t.Fatalf("ProtocolVersion = %s", ProtocolVersion)
 	}
 }

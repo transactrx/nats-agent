@@ -367,6 +367,12 @@ func (a *Agent) OnInvoke(h InvokeHandler) { a.invoke = h }
 // "sessions".
 func (a *Agent) UseSessionStore(s SessionStore) { a.sessions = s }
 
+// categorizer reports whether the session store keeps categories.
+func (a *Agent) categorizer() bool {
+	_, ok := a.sessions.(SessionCategorizer)
+	return ok
+}
+
 // AddEndpoint registers an agent-specific extension endpoint in the agent's
 // subject space, documented for nats-discover. Must be called before Start.
 func (a *Agent) AddEndpoint(reg nats_service.EndpointRegistration) error {
@@ -397,6 +403,9 @@ func (a *Agent) Card() wire.AgentCard {
 	}
 	if a.sessions != nil {
 		endpoints = append(endpoints, "sessionsList", "sessionsGet", "sessionsDelete", "sessionsRename", "sessionsSetFavorite")
+		if a.categorizer() {
+			endpoints = append(endpoints, "sessionsSetCategory")
+		}
 	}
 	for _, e := range a.extra {
 		endpoints = append(endpoints, e.Path)
@@ -421,6 +430,8 @@ func (a *Agent) Card() wire.AgentCard {
 			Progress:    a.cfg.Progress,
 			Renew:       a.cfg.Renew,
 			UserInput:   a.cfg.UserInput,
+
+			SessionCategories: a.categorizer(),
 		},
 		InputModalities:  a.cfg.InputModalities,
 		OutputModalities: a.cfg.OutputModalities,

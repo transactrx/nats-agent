@@ -1,4 +1,4 @@
-# NATS Agent Protocol — Specification v1.8 (draft)
+# NATS Agent Protocol — Specification v1.9 (draft)
 
 A wire protocol for AI agents that live on NATS. Any process that implements
 this spec is an **agent**: it owns its own subject space, is discoverable the
@@ -326,17 +326,21 @@ minus `streamSubject`; reply is the complete result:
 
 Extracted 1:1 from the chat application, minus app-specific bits. Required if
 the capability is advertised: `list`, `get`, `delete`. Optional: `rename`,
-`setFavorite` (advertised via the card's `endpoints`).
+`setFavorite`, and (v1.9) `setCategory` (advertised via the card's `endpoints`
+and `capabilities.sessionCategories`; see `docs/chat-categories.md`). The
+`sessionCategories` capability is advisory: a client may also detect a missing
+`sessionsSetCategory` (no responder / unknown endpoint) and degrade.
 
 | Endpoint | Request | Reply |
 |---|---|---|
-| `sessionsList` | `{userId}` | `{sessions:[{sessionId,title,favorite,createdAt,lastMessageAt}]}` |
-| `sessionsGet` | `{userId, sessionId}` | `{sessionId,title,favorite,messages:[{role,content,timestamp}]}` |
+| `sessionsList` | `{userId}` | `{sessions:[{sessionId,title,favorite,category?,createdAt,lastMessageAt}]}` |
+| `sessionsGet` | `{userId, sessionId}` | `{sessionId,title,favorite,category?,messages:[{role,content,timestamp}]}` |
 | `sessionsDelete` | `{userId, sessionId}` | `{sessionId, deleted:true}` |
 | `sessionsRename` | `{userId, sessionId, title}` | `{sessionId, title}` |
 | `sessionsSetFavorite` | `{userId, sessionId, favorite}` | `{sessionId, favorite}` |
+| `sessionsSetCategory` (v1.9) | `{userId, sessionId, category}` | `{sessionId, category}` |
 
-Timestamps are RFC 3339. `messages[].content` uses the same content-block
+`category?` (v1.9) is omitted when empty (`omitempty`). Timestamps are RFC 3339. `messages[].content` uses the same content-block
 shape as §5.1.
 
 ## 8. Network agentic tools (`trx.tool.*`)
