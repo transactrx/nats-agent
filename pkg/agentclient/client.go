@@ -828,6 +828,12 @@ func (c *Client) SessionRename(ctx context.Context, agent, userID, sessionID, ti
 	return requestJSON[wire.SessionRenameResponse](ctx, c, wire.AgentSubject(agent, "sessionsRename"), wire.SessionRenameRequest{UserID: userID, SessionID: sessionID, Title: title})
 }
 
+// SessionSetCategory sets (or, with "", clears) a session's category. Only
+// agents advertising Capabilities.SessionCategories serve it.
+func (c *Client) SessionSetCategory(ctx context.Context, agent, userID, sessionID, category string) (*wire.SessionSetCategoryResponse, error) {
+	return requestJSON[wire.SessionSetCategoryResponse](ctx, c, wire.AgentSubject(agent, "sessionsSetCategory"), wire.SessionSetCategoryRequest{UserID: userID, SessionID: sessionID, Category: category})
+}
+
 func (c *Client) SessionSetFavorite(ctx context.Context, agent, userID, sessionID string, favorite bool) (*wire.SessionSetFavoriteResponse, error) {
 	return requestJSON[wire.SessionSetFavoriteResponse](ctx, c, wire.AgentSubject(agent, "sessionsSetFavorite"), wire.SessionSetFavoriteRequest{UserID: userID, SessionID: sessionID, Favorite: favorite})
 }

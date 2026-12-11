@@ -27,10 +27,18 @@ type SessionStore interface {
 	SetFavorite(ctx context.Context, userID, sessionID string, favorite bool) error
 }
 
+// SessionCategorizer is the optional extension of SessionStore for stores that
+// keep a per-session category. When the store implements it, the agent
+// registers sessionsSetCategory and advertises Capabilities.SessionCategories.
+// category is already normalized (wire.NormalizeChatLabel); "" clears it.
+type SessionCategorizer interface {
+	SetCategory(ctx context.Context, userID, sessionID, category string) error
+}
+
 const sessionOpTimeout = 30 * time.Second
 
 func (a *Agent) sessionRegistrations() []nats_service.EndpointRegistration {
-	return []nats_service.EndpointRegistration{
+	regs := []nats_service.EndpointRegistration{
 		{
 			Path:        "sessionsList",
 			Description: "List the user's sessions, favorites first then by recency. Request: {userId}.",
@@ -62,6 +70,15 @@ func (a *Agent) sessionRegistrations() []nats_service.EndpointRegistration {
 			Handler:     a.handleSessionsSetFavorite,
 		},
 	}
+	if _, ok := a.sessions.(SessionCategorizer); ok {
+		regs = append(regs, nats_service.EndpointRegistration{
+			Path:        "sessionsSetCategory",
+			Description: "Set or clear a session's category. Request: {userId, sessionId, category}.",
+			Response:    &nats_service.ResponseDoc{Description: "SessionSetCategoryResponse", ContentType: "application/json"},
+			Handler:     a.handleSessionsSetCategory,
+		})
+	}
+	return regs
 }
 
 // authorizeSession applies IDT enforcement to a sessions endpoint. sessionID
@@ -238,4 +255,34 @@ func (a *Agent) handleSessionsSetFavorite(msg *nats_service.NatsMessage) *nats_s
 		return sessionError(err)
 	}
 	return respond(msg, wire.SessionSetFavoriteResponse{SessionID: req.SessionID, Favorite: req.Favorite})
+}
+
+func (a *Agent) handleSessionsSetCategory(msg *nats_service.NatsMessage) *nats_service.NatsServiceError {
+	cat, ok := a.sessions.(SessionCategorizer)
+	if !ok {
+		e := nats_service.NewValidationError("sessions store does not support categories", wire.CodeInvalidBody, nil)
+		return &e
+	}
+	req, verr := parseSessionReq(msg, func(r *wire.SessionSetCategoryRequest) string {
+		if r.UserID == "" {
+			return "userId"
+		}
+		if r.SessionID == "" {
+			return "sessionId"
+		}
+		return ""
+	})
+	if verr != nil {
+		return verr
+	}
+	if aerr := a.authorizeSession(msg, &req.UserID, req.SessionID); aerr != nil {
+		return aerr
+	}
+	category := wire.NormalizeChatLabel(req.Category)
+	ctx, cancel := context.WithTimeout(context.Background(), sessionOpTimeout)
+	defer cancel()
+	if err := cat.SetCategory(ctx, req.UserID, req.SessionID, category); err != nil {
+		return sessionError(err)
+	}
+	return respond(msg, wire.SessionSetCategoryResponse{SessionID: req.SessionID, Category: category})
 }
